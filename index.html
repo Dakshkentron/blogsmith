@@ -95,6 +95,7 @@ main{flex:1;min-width:0;height:100vh;overflow:auto}
 .blog a{color:var(--a);text-decoration:underline;text-decoration-color:#c7d2fe;text-underline-offset:3px}
 .blog img{max-width:100%;border-radius:10px}.blog pre{white-space:pre-wrap;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:14px;font-size:13px;overflow-x:auto}
 @media(max-width:1100px){.article{grid-template-columns:1fr}.toc{display:none}}
+.hi{position:relative}.hdel{position:absolute;right:8px;top:8px;font-style:normal;opacity:0;cursor:pointer;font-size:13px}.hi:hover .hdel{opacity:.6}.hdel:hover{opacity:1!important}
 .blog{max-width:740px;font-family:"Source Serif 4",Georgia,serif;font-size:18px;line-height:1.75}
 .blog h1{font-size:38px;line-height:1.15;letter-spacing:-.01em;margin:.2em 0 .4em}.blog h2{font-size:25px;margin-top:1.8em}.blog h3{font-size:20px}
 @media print{@page{margin:18mm 16mm}html,body{overflow:visible!important;height:auto!important;background:#fff}body>*:not(#reader){display:none!important}.blog{font-size:12pt;line-height:1.6}.blog pre{white-space:pre-wrap;font-size:9pt}.blog table{display:table;font-size:10pt}.blog a{text-decoration:none}.reader{position:static!important;display:block!important}.reader .rbar{display:none!important}.reader .rbody{overflow:visible;padding:0}.blog{max-width:none}.blog h2{break-after:avoid}.blog img,.blog table{break-inside:avoid}}
@@ -256,8 +257,17 @@ $("save").onclick = async () => {
 async function loadHistory(active) {
   const runs = await (await fetch("/history")).json();
   if (!runs.length) return;
-  $("hist").innerHTML = runs.map(r => `<div class="hi ${r.id === active ? "on" : ""}" data-id="${esc(r.id)}"><b>${esc(r.keyword)}</b><span>${esc(r.date)}${r.format ? " · " + esc(r.format.split(" (")[0]) : ""}</span></div>`).join("");
+  $("hist").innerHTML = runs.map(r => `<div class="hi ${r.id === active ? "on" : ""}" data-id="${esc(r.id)}"><b>${esc(r.keyword)}</b><span>${esc(r.date)}${r.format ? " · " + esc(r.format.split(" (")[0]) : ""}</span><i class="hdel" title="Delete">🗑</i></div>`).join("");
   document.querySelectorAll(".hi").forEach(h => h.onclick = () => openRun(h.dataset.id));
+  document.querySelectorAll(".hdel").forEach(d => d.onclick = async e => {
+    e.stopPropagation();
+    const h = d.parentElement, id = h.dataset.id;
+    if (!confirm(`Delete "${h.querySelector("b").textContent}"? Its blog, research and saved edits are removed for good.`)) return;
+    const r = await fetch("/run?id=" + encodeURIComponent(id), {method: "DELETE"});
+    if (!r.ok) return alert("Couldn't delete: " + await r.text());
+    try { if (JSON.parse(localStorage.getItem(KEEP) || "{}").id === id) localStorage.removeItem(KEEP); } catch {}
+    if (run?.id === id) location.reload(); else h.remove();
+  });
 }
 loadHistory();
 try { const k = JSON.parse(localStorage.getItem(KEEP) || "null");

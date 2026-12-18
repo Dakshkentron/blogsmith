@@ -1,8 +1,8 @@
 // Blogsmith core: research a keyword and write the blog. Runs locally (server.ts) and on Vercel (api/index.ts).
 // Pipeline: Planner (meaning, searches, format) → 6 scraping agents (parallel, no AI) → Writer (one AI call).
-import { readFile, writeFile, mkdir, readdir, stat } from "node:fs/promises";
+import { readFile, writeFile, mkdir, readdir, stat, rm } from "node:fs/promises";
 import { join, dirname } from "node:path";
-import { put, list } from "@vercel/blob";
+import { put, list, del } from "@vercel/blob";
 import { FORMATS, TONES, LENGTHS, AUDIENCES, formatById } from "./formats";
 
 const E = process.env;
@@ -341,6 +341,7 @@ const dbStore = {
   get: async (path: string): Promise<string | null> => (await sbRow(path, "body"))?.body ?? null,
   put: async (path: string, text: string) => { await sb("?on_conflict=path", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ path, body: text, updated_at: new Date().toISOString() }) }); },
   age: async (path: string): Promise<number | null> => { const r = await sbRow(path, "updated_at"); return r ? Date.now() - new Date(r.updated_at).getTime() : null; },
+  del: async (id: string) => { await sb(`?path=like.${encodeURIComponent(id)}%2F*`, { method: "DELETE" }); },
   ids: async (): Promise<string[]> => ((await (await sb("?select=path&path=like.*%2Frun.json")).json()) as any[]).map(r => r.path.split("/")[0]),
 };
 const store = SB ? dbStore : {
@@ -360,6 +361,11 @@ const store = SB ? dbStore : {
     if (!HOSTED) return stat(join(ROOT, path)).then(s => Date.now() - s.mtimeMs, () => null);
     const b = await blobOf(path);
     return b ? Date.now() - new Date(b.uploadedAt).getTime() : null;
+  },
+  async del(id: string) {
+    if (!HOSTED) return rm(join(ROOT, id), { recursive: true, force: true });
+    const r = await list({ prefix: `runs/${id}/`, limit: 1000 });
+    if (r.blobs.length) await del(r.blobs.map(b => b.url));
   },
   async ids(): Promise<string[]> {
     if (!HOSTED) return readdir(ROOT).catch(() => []);
@@ -562,6 +568,12 @@ export async function handle(req: Request): Promise<Response> {
       return { id, keyword: r.keyword, date: r.date, meaning: r.meaning, format: r.format };
     }))).filter(Boolean).sort((a: any, b: any) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
     return Response.json(runs);
+  }
+  if (url.pathname === "/run" && req.method === "DELETE") { // deletes the run's blog, research, events and cache
+    const id = url.searchParams.get("id") ?? "";
+    if (!goodId(id)) return new Response("bad id", { status: 400 });
+    await store.del(id);
+    return new Response("ok");
   }
   if (url.pathname === "/blog" && req.method === "POST") { // save edits from the full-page editor
     const id = url.searchParams.get("id") ?? "";
