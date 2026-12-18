@@ -1,0 +1,91 @@
+// Blog formats human writers actually use. The planner picks one that fits the keyword's search intent
+// (or the user picks), so posts don't all come out in the same shape.
+export type Format = { id: string; name: string; when: string; shape: string };
+
+export const FORMATS: Format[] = [
+  { id: "explainer", name: "What is X? (explainer)", when: "new or confusing concept; 'what is' intent",
+    shape: `Open with the plainest one-sentence definition, then why it matters to the reader now. H2s: how it works (numbered steps), the main types, real examples by name, where it falls short. Short FAQ (4–5 questions) at the end.` },
+  { id: "howto", name: "Step-by-step how-to", when: "task intent: 'how to', 'set up', 'start'",
+    shape: `Open with the result the reader will have at the end and what they need before starting (a short bulleted list). Then H2 "Step 1: …" through "Step N: …" (5–9 steps), each with the exact action, a real tool or setting by name, and the mistake people make at that step. Close with troubleshooting (3–4 problems → fixes) and what to do next.` },
+  { id: "ultimate", name: "Ultimate guide", when: "broad head term with lots of sub-questions",
+    shape: `A short intro and a "What you'll learn" list. Chapters as H2s from basics to advanced: definition, how it works, types, how to get started, tools, best practices, mistakes, what's next. Each chapter ends with one practical tip. FAQ at the end.` },
+  { id: "listicle", name: "Numbered list (X ways / X tips)", when: "people want options, ideas or tips",
+    shape: `Title with a real number. A 2–3 sentence intro saying who the list is for. Each item is an H2 "1. Bold, specific claim" followed by why it works, a real example, and how to do it in 2–4 sentences. Order items from most to least impactful. End with which 2–3 to start with.` },
+  { id: "tools", name: "Best tools / resources roundup", when: "commercial intent: 'best', 'tools', 'software', 'apps'",
+    shape: `Open with how the picks were chosen (criteria from the research). A quick comparison table (tool | best for | price if known | standout). Then one H2 per tool: what it is, who it's for, strengths, limits, a real user opinion from the community research. End with "How to choose" by situation.` },
+  { id: "versus", name: "X vs Y comparison", when: "keyword compares options or has a well-known alternative",
+    shape: `Open with the one-line verdict ("Pick X if…, pick Y if…"). A side-by-side table on 5–8 attributes. H2s per dimension (cost, ease, power, ecosystem, risks) saying who wins and why. A "real-world scenarios" section. End with the decision rule restated with nuance.` },
+  { id: "procon", name: "Pros and cons", when: "people are deciding whether to adopt or buy",
+    shape: `Open with who this is (and isn't) for. H2 "The advantages" and H2 "The drawbacks", each item a bold claim plus evidence from the research. A balanced "Is it worth it?" section with three short scenarios. Close with a checklist to decide.` },
+  { id: "mistakes", name: "Common mistakes to avoid", when: "practitioners complain about pitfalls in community research",
+    shape: `Open with a real, sourced example of something going wrong. Each H2 is a mistake ("Mistake 3: …"): what it looks like, why people make it, the fix, a real case. End with a short pre-flight checklist.` },
+  { id: "myths", name: "Myth vs reality", when: "topic is hyped or widely misunderstood",
+    shape: `Open by naming the biggest misconception and why it spreads. Each H2 is "Myth: …" followed by "Reality:" in bold and the evidence, numbers or expert view that settles it. End with what is actually true, in plain words.` },
+  { id: "casestudy", name: "Case study", when: "research has a strong real company/person example",
+    shape: `Tell one or two real cases from the research: the situation, the problem, what they did (steps), results with numbers and dates, what they'd do differently. Then H2 "What you can copy" with transferable lessons. Never invent figures.` },
+  { id: "story", name: "Story-led narrative", when: "topic has a human origin, drama or turning point",
+    shape: `Open in a specific scene (a real date, person or moment from the research). Move through the story chronologically with H2s as chapters. Weave in explanation of how it works as the story needs it. End with what the story means for the reader today.` },
+  { id: "opinion", name: "Opinion / hot take", when: "topic is debated; community research shows strong disagreement",
+    shape: `State a clear, defensible thesis in the first two sentences. H2s: the case for it (evidence), the strongest counter-argument stated fairly, why the thesis still holds (or where it breaks). End with what the reader should do differently. First person allowed.` },
+  { id: "trends", name: "Trends / what's changing", when: "fast-moving topic with lots of recent news",
+    shape: `Open with the single biggest change and its date. Each H2 is a trend: what's happening (dated evidence), who's driving it, what it means for the reader. A short "what to watch next" list. Newest information first.` },
+  { id: "news", name: "News analysis", when: "a big recent event dominates the news research",
+    shape: `Lead paragraph: what happened, who, when, why it matters (inverted pyramid). Then H2s: the background, the details, reactions (community and experts), what happens next. Every claim dated and linked.` },
+  { id: "data", name: "Data-driven report / statistics", when: "research contains many numbers, surveys or market data",
+    shape: `Open with the most surprising statistic. Group stats under H2 themes (adoption, cost, results, risks), each stat with its source and date, plus one line on what it means. A summary table of key numbers. End with what the data does and doesn't tell us.` },
+  { id: "beginner", name: "Beginner's guide", when: "audience is new; search phrasing is basic",
+    shape: `Assume zero background. Open with an everyday analogy. Explain each term before using it. H2s: what it is, why you'd care, how it works (simple steps), a first small thing to try, where to learn next. Short sentences, no jargon left unexplained.` },
+  { id: "advanced", name: "Advanced / expert deep dive", when: "audience is practitioners; ranking articles are already basic",
+    shape: `Skip the basics in one line. H2s on architecture, trade-offs, edge cases, performance or cost numbers, what experienced people disagree about, and patterns that work at scale. Precise, technical, with named tools and versions where the research gives them.` },
+  { id: "playbook", name: "Framework / playbook", when: "reader wants a repeatable method or strategy",
+    shape: `Name a simple framework (3–5 stages with a clear label each). Explain each stage as an H2: goal, actions, tools, the metric that tells you it worked. Add a worked example running through all stages. End with a one-page summary table of the framework.` },
+  { id: "checklist", name: "Checklist", when: "audit, launch, compliance or preparation intent",
+    shape: `Short intro on when to use the checklist. Group items under H2 phases; each item is a "- [ ]" checkbox line with a one-sentence why. Mark the must-dos in bold. End with the three items people skip most and why they matter.` },
+  { id: "faq", name: "Questions answered (FAQ-first)", when: "community research shows many distinct questions",
+    shape: `Short intro. Then 10–15 real questions from the research as H2s, grouped from basic to advanced, each answered directly in the first sentence, then 2–4 sentences of detail with a source. End with the one question nobody asks but should.` },
+  { id: "lessons", name: "Lessons learned", when: "practitioner experience and post-mortems in the research",
+    shape: `Open with what changed in how people approach this. Each H2 is a lesson phrased as a takeaway ("Start smaller than you think"), backed by a real experience from the community or case research. End with the lesson that matters most.` },
+  { id: "history", name: "History and evolution", when: "the keyword is a term or idea with a long or interesting past",
+    shape: `Open with why the history explains today's version. H2 eras in order, each with dates, key people and what changed. A dated timeline table. End with where it's heading, grounded in current news.` },
+  { id: "predictions", name: "Future / predictions", when: "people search what's next; heavy news and debate",
+    shape: `Open with where things stand today (dated facts). Each H2 is a prediction with the evidence behind it and a confidence level (likely / possible / long shot). Include the strongest skeptical view. End with how the reader can prepare.` },
+  { id: "glossary", name: "Glossary / key terms", when: "jargon-heavy topic where definitions are the need",
+    shape: `Short intro. Terms grouped under H2 themes, each as a bold term followed by a plain-English definition and one real example. Link related terms. End with the 5 terms to learn first.` },
+  { id: "problem", name: "Problem → solution", when: "keyword names a pain or a problem people want gone",
+    shape: `Open by describing the problem the way the reader feels it, with a real example. H2 why it happens (root causes), H2 the options to fix it (compared), H2 the recommended approach step by step, H2 how to know it worked.` },
+  { id: "roundup", name: "Expert & community roundup", when: "many strong voices and opinions in community research",
+    shape: `Open with the question put to the crowd. Group what practitioners and experts said under H2 themes, quoting or paraphrasing with links and names. Note where they agree and disagree. End with your synthesis.` },
+  { id: "useCases", name: "Use cases & examples", when: "people want to see it applied; 'examples', 'use cases'",
+    shape: `Open with the common thread across good use cases. Each H2 is an industry or job with 1–2 real named examples: what they do, how, the result. A table summarising use case | who | outcome. End with how to find your own first use case.` },
+  { id: "cost", name: "Cost / pricing breakdown", when: "money questions: price, cost, ROI, budget",
+    shape: `Open with the realistic price range from the research. H2s: what drives the cost, typical costs by size or tier (table), hidden costs, how to cut costs, when it pays off. Only sourced numbers; say when a number isn't available.` },
+  { id: "interview", name: "Interview-style Q&A", when: "a strong expert viewpoint exists in the research",
+    shape: `Frame as a conversation with "a practitioner who has done this" built only from real quotes and views in the research (name them and link). Bold questions, conversational answers. Add editor's notes where context helps. Never invent a quote.` },
+  { id: "cheatsheet", name: "Cheat sheet / quick reference", when: "reader wants something to keep open while working",
+    shape: `Dense and skimmable. Short intro, then H2 sections of tables and tight bullet lists: key commands, settings, rules of thumb, numbers to remember, do/don't pairs. Minimal prose. End with links to go deeper.` },
+];
+
+export const TONES: Record<string, string> = {
+  auto: "pick the tone that suits the format and audience",
+  conversational: "friendly and conversational, like a smart friend explaining over coffee; contractions, the odd aside",
+  professional: "professional and authoritative, confident and precise, still plain-spoken",
+  storytelling: "narrative, vivid and concrete; scenes, people and moments carry the explanation",
+  witty: "light and witty with dry humour, never at the expense of accuracy",
+  direct: "direct, no-nonsense, short sentences, opinions stated plainly",
+  academic: "careful and analytical, defines terms, weighs evidence, still readable",
+};
+
+export const LENGTHS: Record<string, { words: string; tokens: number }> = {
+  short: { words: "900–1,300", tokens: 6000 },
+  standard: { words: "1,600–2,200", tokens: 10000 },
+  long: { words: "2,800–3,500", tokens: 14000 },
+};
+
+export const AUDIENCES: Record<string, string> = {
+  auto: "work out the most likely reader from the search intent",
+  beginners: "beginners with no background",
+  practitioners: "practitioners who already do this and want depth",
+  leaders: "managers and decision makers who want outcomes, costs and risks",
+};
+
+export const formatById = (id: string) => FORMATS.find(f => f.id === id);
