@@ -181,7 +181,7 @@ main{flex:1;min-width:0;height:100vh;overflow:auto}
 <div class="reader" id="reader">
   <div class="rbar"><b id="rtitle"></b><span id="rnote" style="font-size:12.5px;color:var(--muted)"></span>
     <button class="ghost" id="redit">✎ Edit</button><button class="btn hide" id="rsave">Save</button>
-    <button class="ghost" onclick="copyRich(this)">Copy blog</button> <button class="ghost" onclick="pdf()">PDF</button> <button class="ghost" onclick="dlHtml()">.html</button> <button class="ghost" onclick="dl()">.md</button> <button class="ghost" onclick="shareBlog(this)">Share</button>
+    <button class="ghost" onclick="copyRich(this)">Copy blog</button> <button class="ghost" onclick="pdf()">PDF</button> <button class="ghost" onclick="dlDoc()">Word</button> <button class="ghost" onclick="dlHtml()">.html</button> <button class="ghost" onclick="dl()">.md</button> <button class="ghost" onclick="shareBlog(this)">Share</button>
     <button class="ghost" id="rclose" title="Close (Esc)">✕</button></div>
   <div class="rbody" id="rbody"></div>
 </div>
@@ -308,7 +308,7 @@ function blogPane(b) {
   const fm = {}; (m?.[1] ?? "").split("\n").forEach(l => { const i = l.indexOf(":"); if (i > 0) fm[l.slice(0, i).trim()] = l.slice(i + 1).trim().replace(/^["']|["']$/g, ""); });
   const words = body.split(/\s+/).filter(Boolean).length;
   return `<div class="blogbar"><span>${words.toLocaleString()} words · ${Math.ceil(words / 230)} min read · <span style="color:var(--ok)">✓ sourced</span></span>
-    <span><button class="btn" onclick="openReader()">⤢ Open full page</button> <button class="ghost" onclick="openReader(true)">✎ Edit</button> <button class="ghost" onclick="copyRich(this)">Copy blog</button> <button class="ghost" onclick="pdf()">PDF</button> <button class="ghost" onclick="dlHtml()">.html</button> <button class="ghost" onclick="dl()">.md</button> <button class="ghost" onclick="shareBlog(this)">Share</button></span></div>
+    <span><button class="btn" onclick="openReader()">⤢ Open full page</button> <button class="ghost" onclick="openReader(true)">✎ Edit</button> <button class="ghost" onclick="copyRich(this)">Copy blog</button> <button class="ghost" onclick="pdf()">PDF</button> <button class="ghost" onclick="dlDoc()">Word</button> <button class="ghost" onclick="dlHtml()">.html</button> <button class="ghost" onclick="dl()">.md</button> <button class="ghost" onclick="shareBlog(this)">Share</button></span></div>
     ${fm.title ? `<div class="seo"><div style="font-size:11px;color:var(--muted);margin-bottom:6px">GOOGLE PREVIEW</div><div class="u">yoursite.com › blog</div><div class="t">${esc(fm.title)}</div><div class="d">${esc(fm.description)}</div></div>` : ""}
     <div class="article"><nav class="toc" id="toc"></nav><article class="blog" id="art">${marked.parse(body)}</article></div>
     ${b.changes ? `<div class="check"><b>Fact-checker changes</b>${marked.parse(b.changes)}</div>` : ""}`;
@@ -356,7 +356,8 @@ $("rclose").onclick = closeReader;
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("reader").classList.contains("on")) closeReader(); });
 /* share / export */
 const blogHtml = () => `<!doctype html><html><head><meta charset="utf-8"><title>${esc((run.blog.match(/^#\s+(.+)$/m) ?? [, run.keyword])[1])}</title>
-<style>body{font:18px/1.75 Georgia,serif;max-width:740px;margin:40px auto;padding:0 20px;color:#111}img{max-width:100%}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:8px}blockquote{border-left:4px solid #6366f1;margin:20px 0;padding:4px 18px;background:#f8fafc}a{color:#4f46e5}</style></head>
+<style>body{font:17px/1.65 Georgia,serif;max-width:740px;margin:32px auto;padding:0 20px;color:#111}h1{font-size:30px;line-height:1.2;margin:0 0 12px}h2{font-size:22px;margin:26px 0 8px}h3{font-size:18px;margin:18px 0 6px}p,ul,ol{margin:0 0 12px}li{margin:3px 0}img{display:block;max-width:100%;max-height:340px;margin:12px auto;object-fit:contain}table{border-collapse:collapse;width:100%;margin:12px 0;font:14px/1.45 Arial,sans-serif}td,th{border:1px solid #ccc;padding:6px 8px;vertical-align:top;text-align:left}th{background:#f1f5f9}blockquote{border-left:4px solid #6366f1;margin:14px 0;padding:6px 16px;background:#f8fafc}blockquote p:last-child{margin:0}a{color:#4f46e5}hr{border:0;border-top:1px solid #ddd;margin:20px 0}
+@media print{@page{margin:16mm 15mm}body{margin:0;max-width:none;padding:0;font-size:11.5pt}a{color:#111;text-decoration:none}h1,h2,h3{break-after:avoid}tr,img,blockquote{break-inside:avoid}}</style></head>
 <body>${marked.parse(body(run.blog))}</body></html>`;
 window.copyRich = async b => {
   const html = marked.parse(body(run.blog));
@@ -365,7 +366,10 @@ window.copyRich = async b => {
   b.textContent = "Copied ✓"; setTimeout(() => b.textContent = "Copy blog", 1500);
 };
 window.dlHtml = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([blogHtml()], {type: "text/html"})); a.download = run.keyword.replace(/\W+/g, "-").toLowerCase() + ".html"; a.click(); };
-window.pdf = () => { if (!$("reader").classList.contains("on")) openReader(); else readView(); setTimeout(() => window.print(), 300); };
+// ponytail: print a clean standalone copy in an iframe; the app layout was what left the gaps
+window.pdf = () => { const f = document.createElement("iframe"); f.style.cssText = "position:fixed;width:0;height:0;border:0"; f.srcdoc = blogHtml(); f.onload = () => setTimeout(() => { f.contentWindow.print(); setTimeout(() => f.remove(), 1000); }, 400); document.body.appendChild(f); };
+// Word opens HTML saved as .doc with its formatting, tables and images
+window.dlDoc = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + blogHtml().replace("<html>", '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word">')], {type: "application/msword"})); a.download = run.keyword.replace(/\W+/g, "-").toLowerCase() + ".doc"; a.click(); };
 window.shareBlog = async b => {
   const file = new File([blogHtml()], run.keyword.replace(/\W+/g, "-").toLowerCase() + ".html", {type: "text/html"});
   try { navigator.canShare?.({files: [file]}) ? await navigator.share({files: [file], title: run.keyword}) : await navigator.share({title: run.keyword, text: run.blog}); }
