@@ -235,7 +235,7 @@ function openKeys() {
     <select id="prov">${PROV.map(([p, n]) => `<option value="${p}" ${p === chosen ? "selected" : ""}>${n}${conf.keys[p] ? " ✓" : ""}</option>`).join("")}</select>
     <label>2 · Model <span style="color:var(--muted);font-weight:400">(every model your key can use)</span></label>
     <select id="model"></select><input id="custom" placeholder="e.g. gemini-3.8-flash" style="display:none">
-    ${conf.hosted ? `<label>3 · API key</label><div style="font-size:13px;color:var(--muted);padding:10px 12px;background:#f8fafc;border-radius:10px">On this hosted version, keys are set by the admin in Vercel (${conf.keys[chosen] ? "✓ this provider has a key" : "no key set for this provider"}).</div><input id="key" type="hidden">` : `<label>3 · API key</label><input id="key" type="password">`}`;
+    <label>3 · API key</label><input id="key" type="password" placeholder="${conf.keys[chosen] ? "✓ key saved — paste to replace" : "paste your API key"}">`;
   $("prov").onchange = e => { chosen = e.target.value; showStep(); };
   $("model").onchange = e => { $("custom").style.display = e.target.value === "__custom" ? "" : "none"; };
   showStep();

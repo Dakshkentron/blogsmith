@@ -388,6 +388,7 @@ async function loadSettings() {
   const s = JSON.parse((await store.get("settings.json")) ?? "{}");
   if (PROVIDERS.includes(s.provider)) PROVIDER = s.provider;
   for (const p of PROVIDERS) if (s.models?.[p]) MODELS[p] = s.models[p];
+  for (const [k, v] of Object.entries(s.keys ?? {})) if (v) (KEYS as any)[k] = v; // hosted: keys saved from the UI (Supabase only)
 }
 
 // ---------- login ----------
@@ -531,10 +532,12 @@ export async function handle(req: Request): Promise<Response> {
   if (url.pathname === "/config") {
     if (req.method === "POST") {
       const b: any = await req.json();
-      if (!HOSTED) for (const k of [...PROVIDERS, "parallel"] as const) if (b.keys?.[k]) KEYS[k] = String(b.keys[k]).replace(/\s/g, "");
+      const saved = JSON.parse((await store.get("settings.json")) ?? "{}").keys ?? {};
+      for (const k of [...PROVIDERS, "parallel"] as const) if (b.keys?.[k]) KEYS[k] = saved[k] = String(b.keys[k]).replace(/\s/g, "");
+      // ponytail: keys persist only in Supabase (private); the Blob store is public, so without Supabase they last until the instance restarts.
       for (const p of PROVIDERS) if (b.models?.[p]) MODELS[p] = String(b.models[p]).replace(/\s/g, "");
       if (PROVIDERS.includes(b.provider)) PROVIDER = b.provider;
-      await store.put("settings.json", JSON.stringify({ provider: PROVIDER, models: MODELS }));
+      await store.put("settings.json", JSON.stringify({ provider: PROVIDER, models: MODELS, ...(SB ? { keys: saved } : {}) }));
       if (!HOSTED) await writeFile(join(process.cwd(), ".env"), [ // local only: keys live in this app's .env
         `LLM_PROVIDER=${PROVIDER}`,
         ...PROVIDERS.map(p => `${p.toUpperCase()}_API_KEY=${KEYS[p] ?? ""}\n${p.toUpperCase()}_MODEL=${MODELS[p]}`),
