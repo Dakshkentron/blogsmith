@@ -329,7 +329,21 @@ const digest = (xs: Source[]) => xs.slice(0, 30).map(x =>
 export const HOSTED = !!E.BLOB_READ_WRITE_TOKEN;
 const ROOT = `${E.HOME}/keyword-research`;
 const blobOf = async (path: string) => (await list({ prefix: `runs/${path}`, limit: 5 })).blobs.find(b => b.pathname === `runs/${path}`);
-const store = {
+// Supabase (table blogsmith_files, see supabase/migrations) when SUPABASE_URL + SUPABASE_SECRET_KEY are set; else Blob / disk.
+const SB = E.SUPABASE_URL && E.SUPABASE_SECRET_KEY ? `${E.SUPABASE_URL.replace(/\/$/, "")}/rest/v1/blogsmith_files` : "";
+const sb = async (q: string, init: RequestInit = {}) => {
+  const r = await fetch(SB + q, { ...init, headers: { apikey: E.SUPABASE_SECRET_KEY!, Authorization: `Bearer ${E.SUPABASE_SECRET_KEY}`, "Content-Type": "application/json", ...init.headers } });
+  if (!r.ok) throw new Error(`Supabase ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  return r;
+};
+const sbRow = async (path: string, cols: string) => ((await (await sb(`?select=${cols}&path=eq.${encodeURIComponent(path)}`)).json()) as any[])[0];
+const dbStore = {
+  get: async (path: string): Promise<string | null> => (await sbRow(path, "body"))?.body ?? null,
+  put: async (path: string, text: string) => { await sb("?on_conflict=path", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ path, body: text, updated_at: new Date().toISOString() }) }); },
+  age: async (path: string): Promise<number | null> => { const r = await sbRow(path, "updated_at"); return r ? Date.now() - new Date(r.updated_at).getTime() : null; },
+  ids: async (): Promise<string[]> => ((await (await sb("?select=path&path=like.*%2Frun.json")).json()) as any[]).map(r => r.path.split("/")[0]),
+};
+const store = SB ? dbStore : {
   async get(path: string): Promise<string | null> {
     if (!HOSTED) return readFile(join(ROOT, path), "utf8").catch(() => null);
     const b = await blobOf(path);
